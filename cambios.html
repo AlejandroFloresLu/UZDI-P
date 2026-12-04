@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UZDI API, qué cambió</title>
+<meta name="description" content="Comparativa antes y ahora de la actualización del 3 de diciembre del backend UZDI: aislamiento por sede, nuevos perfiles y cambio de perfil sin cerrar sesión.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M4 4h10v20a6 6 0 0 0 12 0V4h10v20a16 16 0 0 1-32 0z' fill='%231946C8'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --tinta: #211C1C; --gris: #6B6464; --linea: #EEEDED; --papel: #FFFFFF; --humo: #F6F6F6;
+    --azul: #1946C8; --azul-accion: #1C86F2; --cielo: #E4F0FD; --ok: #22A06B; --error: #D2453B;
+    --ancho: 1440px; --radio: 999px; --nav: 76px;
+    --get: #1C86F2; --post: #22A06B;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: var(--nav); }
+  body { margin: 0; background: var(--papel); color: var(--tinta); font-family: 'Archivo', system-ui, sans-serif; font-size: 1rem; line-height: 1.6; -webkit-font-smoothing: antialiased; }
+  a { color: inherit; }
+  :focus-visible { outline: 3px solid var(--azul-accion); outline-offset: 3px; border-radius: 6px; }
+  .contenedor { max-width: var(--ancho); margin: 0 auto; padding: 0 24px; }
+  .titular { font-stretch: 125%; font-weight: 850; text-transform: uppercase; line-height: 1.02; letter-spacing: -0.01em; margin: 0; text-wrap: balance; }
+  h2.titular { font-size: clamp(1.5rem, 2.8vw, 2.25rem); }
+  code, pre, .mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+  ul.limpia { list-style: none; margin: 0; padding: 0; }
+  .boton { display: inline-flex; align-items: center; gap: 8px; border-radius: var(--radio); padding: 12px 22px; font: inherit; font-size: .875rem; font-weight: 600; text-decoration: none; cursor: pointer; border: 1.5px solid transparent; white-space: nowrap; transition: background-color .15s, color .15s; }
+  .boton-lleno { background: var(--azul-accion); color: #fff; }
+  .boton-lleno:hover { background: #0F6FD6; }
+  .boton-contorno { border-color: var(--azul-accion); color: var(--azul-accion); background: transparent; }
+  .boton-contorno:hover { background: var(--cielo); }
+  .boton-chico { padding: 8px 16px; font-size: .8125rem; }
+  .metodo { display: inline-block; font-family: 'JetBrains Mono', monospace; font-size: .6875rem; font-weight: 600; padding: 3px 8px; border-radius: 4px; color: #fff; background: var(--get); min-width: 62px; text-align: center; }
+  .metodo.POST { background: var(--post); }
+  .k { color: #1946C8; } .s { color: #A1530C; } .n { color: #178A5A; }
+  .codigo-ok { color: var(--ok); } .codigo-error { color: var(--error); }
+
+  /* Navegación */
+  .nav { position: sticky; top: 0; z-index: 20; background: rgba(255,255,255,.95); backdrop-filter: blur(8px); border-bottom: 1px solid var(--linea); }
+  .nav .contenedor { display: flex; align-items: center; justify-content: space-between; height: var(--nav); gap: 20px; }
+  .marca { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+  .marca span { font-stretch: 125%; font-weight: 850; font-size: 1.25rem; letter-spacing: .02em; }
+  .marca small { font-weight: 500; font-size: .8125rem; color: var(--gris); }
+  .nav ul { display: flex; gap: 26px; font-size: .9375rem; }
+  .nav ul a { text-decoration: none; padding: 4px 0; border-bottom: 2px solid transparent; }
+  .nav ul a:hover { color: var(--azul-accion); border-bottom-color: var(--azul-accion); }
+
+  /* Portada */
+  .portada { position: relative; text-align: center; padding: 72px 0 0; }
+  .reticula { position: absolute; inset: 0; pointer-events: none; max-width: var(--ancho); margin: 0 auto; left: 24px; right: 24px; background-image: linear-gradient(to right, var(--linea) 1px, transparent 1px); background-size: calc(100% / 8) 100%; border-right: 1px solid var(--linea); }
+  .portada > .contenedor { position: relative; }
+  .portada h1 { font-size: clamp(2.25rem, 6vw, 4.5rem); max-width: 15ch; margin: 0 auto; }
+  .bajada { font-size: clamp(1.0625rem, 1.6vw, 1.1875rem); color: var(--gris); max-width: 62ch; margin: 24px auto 28px; }
+  .acciones { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; }
+  .cifras { position: relative; display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--linea); border-bottom: 1px solid var(--linea); margin: 52px 0 0; background: #fff; }
+  .cifra { text-align: center; padding: 28px 12px; }
+  .cifra + .cifra { border-left: 1px solid var(--linea); }
+  .cifra b { display: block; font-stretch: 125%; font-weight: 850; font-size: clamp(1.75rem, 3.2vw, 2.5rem); line-height: 1; }
+  .cifra b i { font-style: normal; color: var(--gris); font-weight: 600; }
+  .cifra b em { font-style: normal; color: var(--azul-accion); }
+  .cifra span { display: block; margin-top: 10px; font-size: .875rem; color: var(--gris); }
+
+  /* Bloques de cambio */
+  .cambio { padding: 64px 0; border-bottom: 1px solid var(--linea); }
+  .cambio-cab { display: flex; align-items: end; justify-content: space-between; gap: 24px; margin-bottom: 28px; flex-wrap: wrap; }
+  .cambio-cab p { color: var(--gris); margin: 10px 0 0; max-width: 68ch; }
+  .numero { font-stretch: 125%; font-weight: 850; color: var(--azul-accion); font-size: 1rem; margin-bottom: 10px; display: block; }
+  .versus { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .versus > * { min-width: 0; }
+  .lado { border-radius: 4px; padding: 22px 24px; }
+  .lado h3 { margin: 0 0 12px; font-size: .875rem; font-weight: 600; }
+  .lado.antes { background: var(--humo); }
+  .lado.antes h3 { color: var(--gris); }
+  .lado.ahora { background: var(--cielo); border-left: 3px solid var(--azul-accion); }
+  .lado.ahora h3 { color: var(--azul); }
+  .lado p { margin: 0; font-size: 1rem; }
+  .lado ul { margin: 12px 0 0; padding-left: 18px; font-size: .9375rem; }
+  .lado li + li { margin-top: 6px; }
+  .lado.antes p, .lado.antes li { color: #4a4444; }
+  .nota { margin: 14px 0 0; font-size: .8125rem; color: var(--gris); }
+
+  /* Evidencia */
+  .pruebas { margin-top: 20px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .prueba { border: 1px solid var(--linea); border-radius: 4px; overflow: hidden; min-width: 0; }
+  .prueba-ruta { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--linea); flex-wrap: wrap; }
+  .prueba-ruta code { font-size: .8125rem; font-weight: 600; overflow-wrap: anywhere; }
+  .prueba-ruta small { margin-left: auto; font-size: .75rem; color: var(--gris); }
+  .prueba-quien { padding: 8px 14px 0; font-size: .75rem; color: var(--gris); }
+  .prueba pre { margin: 0; padding: 8px 14px 14px; font-size: .75rem; line-height: 1.6; white-space: pre-wrap; word-break: break-word; }
+
+  /* Barras de permisos */
+  .barras { border: 1px solid var(--linea); border-radius: 4px; padding: 4px 22px 14px; background: #fff; }
+  .barras h3 { margin: 16px 0 4px; font-size: .875rem; font-weight: 600; }
+  .barra { padding: 10px 0 6px; border-bottom: 1px solid var(--linea); }
+  .barra:last-child { border-bottom: 0; }
+  .barra div { display: flex; justify-content: space-between; gap: 12px; font-size: .875rem; }
+  .barra small { color: var(--gris); }
+  .barra i { display: block; height: 4px; background: var(--linea); border-radius: 2px; margin-top: 8px; position: relative; overflow: hidden; }
+  .barra i::after { content: ''; position: absolute; inset: 0 auto 0 0; width: var(--p); background: var(--azul-accion); border-radius: 2px; }
+  .antes-barras .barra i::after { background: #B9B3B3; }
+  .barra.fuera div span:first-child { text-decoration: line-through; color: var(--gris); }
+  .barra.nuevo div span:first-child::after { content: ' nuevo'; font-size: .6875rem; font-weight: 600; color: #fff; background: var(--azul-accion); border-radius: var(--radio); padding: 1px 8px; margin-left: 6px; }
+  .renombres { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 16px; }
+  .renombre { border: 1px solid var(--linea); border-radius: 4px; padding: 12px 14px; font-size: .875rem; background: #fff; }
+  .renombre s { color: var(--gris); display: block; font-size: .8125rem; }
+  .renombre b { color: var(--azul); }
+
+  /* Cuadro de cierre */
+  .tambien { padding: 56px 0; border-bottom: 1px solid var(--linea); }
+  .tambien ul { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 24px; }
+  .tambien li { border-top: 2px solid var(--tinta); padding-top: 14px; font-size: .9375rem; }
+  .tambien li b { display: block; margin-bottom: 4px; }
+  .tambien li span { color: var(--gris); font-size: .875rem; }
+
+  footer { background: var(--tinta); color: #fff; padding: 48px 0 28px; }
+  .pie { display: flex; justify-content: space-between; gap: 32px; flex-wrap: wrap; align-items: flex-start; }
+  .pie p { margin: 0; max-width: 62ch; font-size: .875rem; color: rgba(255,255,255,.75); }
+  .legal { margin-top: 32px; padding-top: 20px; border-top: 1px solid rgba(255,255,255,.14); font-size: .8125rem; color: rgba(255,255,255,.6); display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  .boton-claro { border-color: rgba(255,255,255,.7); color: #fff; background: transparent; }
+  .boton-claro:hover { background: rgba(255,255,255,.12); }
+
+  @media (max-width: 1180px) {
+    .nav ul { display: none; }
+    .pruebas { grid-template-columns: 1fr; }
+    .tambien ul { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 860px) {
+    .versus { grid-template-columns: 1fr; }
+    .cifras { grid-template-columns: repeat(2, 1fr); }
+    .cifra:nth-child(3) { border-left: 0; }
+    .cifra:nth-child(n+3) { border-top: 1px solid var(--linea); }
+    .renombres { grid-template-columns: 1fr; }
+    .nav .boton { padding: 10px 16px; }
+    .marca small { display: none; }
+    .cambio { padding: 48px 0; }
+    .portada { padding-top: 48px; }
+  }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="contenedor">
+    <a class="marca" href="#inicio" aria-label="Inicio">
+      <svg width="28" height="28" viewBox="0 0 40 40" aria-hidden="true"><path d="M4 4h10v20a6 6 0 0 0 12 0V4h10v20a16 16 0 0 1-32 0z" fill="#1946C8"/></svg>
+      <span>UZDI</span><small>Qué cambió</small>
+    </a>
+    <nav aria-label="Secciones">
+      <ul class="limpia">
+        <li><a href="#sede">Sede</a></li>
+        <li><a href="#admin">Administrador</a></li>
+        <li><a href="#perfiles">Perfiles</a></li>
+        <li><a href="#sesion">Sesión</a></li>
+        <li><a href="#bd">Base de datos</a></li>
+      </ul>
+    </nav>
+    <a class="boton boton-contorno boton-chico" href="./">Ver la presentación</a>
+  </div>
+</header>
+
+<main id="inicio">
+  <section class="portada">
+    <div class="reticula" aria-hidden="true"></div>
+    <div class="contenedor">
+      <h1 class="titular">Qué cambió en el backend</h1>
+      <p class="bajada">Actualización del 3 de diciembre. Cada sede ahora ve solo sus propios datos, el administrador ya no puede todo y los perfiles se reorganizaron.</p>
+      <div class="acciones">
+        <a class="boton boton-lleno" href="#sede">Ver los cambios</a>
+        <a class="boton boton-contorno" href="https://github.com/alex171215/uzdi-backend-p8/commit/bc6e6a5" target="_blank" rel="noopener">Ver el commit bc6e6a5</a>
+      </div>
+      <div class="cifras" role="list">
+        <div class="cifra" role="listitem"><b><i>148</i> <em>150</em></b><span>Endpoints</span></div>
+        <div class="cifra" role="listitem"><b><i>59</i> <em>65</em></b><span>Pruebas automáticas</span></div>
+        <div class="cifra" role="listitem"><b><i>108</i> <em>110</em></b><span>Acciones de permisos</span></div>
+        <div class="cifra" role="listitem"><b><i>108</i> <em>26</em></b><span>Permisos del Administrador</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 1 -->
+  <section class="cambio" id="sede">
+    <div class="contenedor">
+      <div class="cambio-cab">
+        <div>
+          <span class="numero">1</span>
+          <h2 class="titular">Cada sede ve solo lo suyo</h2>
+          <p>Es el cambio principal. Los adolescentes ahora pertenecen a una sede UZDI, y cada usuario trabaja únicamente con los de la suya.</p>
+        </div>
+      </div>
+      <div class="versus">
+        <div class="lado antes">
+          <h3>Antes</h3>
+          <p>El adolescente no tenía sede propia, solo su expediente. El listado devolvía a todos los adolescentes activos del país, sin importar de qué sede era el usuario.</p>
+        </div>
+        <div class="lado ahora">
+          <h3>Ahora</h3>
+          <p>El adolescente tiene una UZDI. El sistema filtra las consultas por la sede del usuario, y también al crear, modificar y eliminar.</p>
+          <ul>
+            <li>Un registro de otra sede responde 403.</li>
+            <li>Crear un adolescente en otra sede responde 403.</li>
+            <li>El traslado entre sedes requiere un procedimiento autorizado.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="pruebas">
+        <div class="prueba">
+          <div class="prueba-ruta"><span class="metodo">GET</span><code>/adolescente</code><small class="codigo-ok">200</small></div>
+          <div class="prueba-quien">Líder de la sede 1</div>
+<pre>{ "ok": true,
+  "data": [
+    { "cedula": "0000000001",
+      <span class="k">"uzdi_id"</span>: <span class="n">1</span> }
+  ] }</pre>
+        </div>
+        <div class="prueba">
+          <div class="prueba-ruta"><span class="metodo">GET</span><code>/adolescente/2</code><small class="codigo-error">403</small></div>
+          <div class="prueba-quien">Mismo usuario, caso de la sede 2</div>
+<pre>{ "ok": false,
+  "statusCode": 403,
+  "message": <span class="s">"Registro fuera de la
+    UZDI autorizada"</span> }</pre>
+        </div>
+        <div class="prueba">
+          <div class="prueba-ruta"><span class="metodo POST">POST</span><code>/adolescente</code><small class="codigo-error">403</small></div>
+          <div class="prueba-quien">Mismo usuario, con uzdi_id: 2</div>
+<pre>{ "ok": false,
+  "statusCode": 403,
+  "message": <span class="s">"No puede crear
+    adolescentes en otra UZDI"</span> }</pre>
+        </div>
+      </div>
+      <p class="nota">Respuestas reales capturadas en local con dos sedes de prueba y el código nuevo.</p>
+    </div>
+  </section>
+
+  <!-- 2 -->
+  <section class="cambio" id="admin">
+    <div class="contenedor">
+      <div class="cambio-cab">
+        <div>
+          <span class="numero">2</span>
+          <h2 class="titular">El administrador ya no lo puede todo</h2>
+          <p>Se separaron las funciones: quien administra el sistema ya no ve los datos de los casos, y quien ve los casos de todo el país no los modifica.</p>
+        </div>
+      </div>
+      <div class="versus">
+        <div class="lado antes">
+          <h3>Antes</h3>
+          <p>El Administrador tenía las 108 acciones y el sistema se saltaba la revisión de permisos para él. Podía administrar usuarios y también crear o modificar casos.</p>
+        </div>
+        <div class="lado ahora">
+          <h3>Ahora</h3>
+          <p>Hay dos perfiles, y el sistema revisa los permisos de ambos.</p>
+          <ul>
+            <li><b>Administrador (ADM):</b> 26 permisos. Consulta los datos de todas las sedes y gestiona usuarios, pero no crea casos.</li>
+            <li><b>Superadministrador TICs (SADM):</b> 73 permisos. Administra usuarios, perfiles, permisos y catálogos, pero no ve datos de adolescentes.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="pruebas">
+        <div class="prueba">
+          <div class="prueba-ruta"><span class="metodo">GET</span><code>/adolescente</code><small class="codigo-error">403</small></div>
+          <div class="prueba-quien">Superadministrador TICs</div>
+<pre>{ "ok": false,
+  "statusCode": 403,
+  "message": <span class="s">"Acceso denegado: el perfil
+    SADM no tiene habilitada la
+    acción adolescente.consultar"</span> }</pre>
+        </div>
+        <div class="prueba">
+          <div class="prueba-ruta"><span class="metodo">GET</span><code>/adolescente</code><small class="codigo-ok">200</small></div>
+          <div class="prueba-quien">Administrador (alcance nacional)</div>
+<pre>{ "ok": true,
+  "data": [
+    { "cedula": "0000000002" },
+    { "cedula": "0000000001" }
+  ] }  <span class="s">// ve las dos sedes</span></pre>
+        </div>
+        <div class="prueba">
+          <div class="prueba-ruta"><span class="metodo POST">POST</span><code>/adolescente</code><small class="codigo-error">403</small></div>
+          <div class="prueba-quien">Administrador, crear un caso</div>
+<pre>Responde 403.
+El Administrador solo
+consulta, no registra casos.</pre>
+        </div>
+      </div>
+      <p class="nota">Respuestas reales capturadas en local con el código nuevo.</p>
+    </div>
+  </section>
+
+  <!-- 3 -->
+  <section class="cambio" id="perfiles">
+    <div class="contenedor">
+      <div class="cambio-cab">
+        <div>
+          <span class="numero">3</span>
+          <h2 class="titular">Perfiles y permisos reorganizados</h2>
+          <p>Cuántos permisos tiene cada perfil, medido cargando los scripts del repositorio en una base limpia. Se suman 2 acciones: <code>users.asignar-perfiles</code> y <code>reportes.exportar</code>.</p>
+        </div>
+      </div>
+      <div class="versus">
+        <div class="barras antes-barras">
+          <h3>Antes · 108 acciones</h3>
+          <div class="barra"><div><span>Administrador</span><small>108</small></div><i style="--p:100%"></i></div>
+          <div class="barra"><div><span>Coordinador UZDI</span><small>43</small></div><i style="--p:40%"></i></div>
+          <div class="barra"><div><span>Profesional Legal</span><small>37</small></div><i style="--p:34%"></i></div>
+          <div class="barra"><div><span>Juez</span><small>35</small></div><i style="--p:32%"></i></div>
+          <div class="barra"><div><span>Trabajador/a Social</span><small>30</small></div><i style="--p:28%"></i></div>
+          <div class="barra"><div><span>Educador/a</span><small>26</small></div><i style="--p:24%"></i></div>
+          <div class="barra"><div><span>Psicólogo/a</span><small>22</small></div><i style="--p:20%"></i></div>
+          <div class="barra"><div><span>Consulta</span><small>20</small></div><i style="--p:19%"></i></div>
+        </div>
+        <div class="barras">
+          <h3>Ahora · 110 acciones</h3>
+          <div class="barra nuevo"><div><span>Superadministrador TICs</span><small>73</small></div><i style="--p:66%"></i></div>
+          <div class="barra"><div><span>Líder UZDI</span><small>39</small></div><i style="--p:35%"></i></div>
+          <div class="barra"><div><span>Jurídico</span><small>31</small></div><i style="--p:28%"></i></div>
+          <div class="barra"><div><span>Trabajador/a Social</span><small>30</small></div><i style="--p:27%"></i></div>
+          <div class="barra"><div><span>Administrador</span><small>26</small></div><i style="--p:24%"></i></div>
+          <div class="barra"><div><span>Talleres</span><small>26</small></div><i style="--p:24%"></i></div>
+          <div class="barra"><div><span>Psicólogo/a</span><small>22</small></div><i style="--p:20%"></i></div>
+          <div class="barra"><div><span>Consulta</span><small>19</small></div><i style="--p:17%"></i></div>
+          <div class="barra fuera"><div><span>Juez</span><small>desactivado</small></div><i style="--p:0%"></i></div>
+        </div>
+      </div>
+      <div class="renombres">
+        <div class="renombre"><s>Coordinador UZDI</s><b>Líder UZDI</b></div>
+        <div class="renombre"><s>Profesional Legal</s><b>Jurídico</b></div>
+        <div class="renombre"><s>Educador/a</s><b>Talleres</b></div>
+      </div>
+      <p class="nota">El perfil Juez se desactiva: se cierran sus sesiones y se retiran sus asignaciones y permisos.</p>
+    </div>
+  </section>
+
+  <!-- 4 -->
+  <section class="cambio" id="sesion">
+    <div class="contenedor">
+      <div class="cambio-cab">
+        <div>
+          <span class="numero">4</span>
+          <h2 class="titular">La sesión conoce la sede y el perfil</h2>
+          <p>El token ahora lleva la sede del usuario, y hay un endpoint nuevo para cambiar de perfil sin cerrar la cuenta.</p>
+        </div>
+      </div>
+      <div class="versus">
+        <div class="lado antes">
+          <h3>Antes</h3>
+          <ul>
+            <li>El token llevaba usuario y perfil, sin sede.</li>
+            <li>Cada petición solo comprobaba que la sesión siguiera abierta.</li>
+            <li>Para usar otro perfil había que iniciar sesión de nuevo.</li>
+          </ul>
+        </div>
+        <div class="lado ahora">
+          <h3>Ahora</h3>
+          <ul>
+            <li>El token incluye <code>uzdi_id</code>.</li>
+            <li>Cada petición verifica usuario, perfil y sede activos. Sin sede activa no se entra, salvo ADM y SADM.</li>
+            <li>Nuevo <code>POST /auth/active-profile</code>: cambia de perfil y entrega un token nuevo. El anterior queda inválido (401).</li>
+            <li><code>GET /auth/me</code> informa la sede y el alcance: nacional, técnico o de la UZDI.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="pruebas">
+        <div class="prueba">
+          <div class="prueba-ruta"><span class="metodo">GET</span><code>/auth/me</code><small class="codigo-ok">200</small></div>
+          <div class="prueba-quien">Líder UZDI</div>
+<pre>{ "perfil": { "codigo": <span class="s">"CORD"</span> },
+  "sede": { "nombre": <span class="s">"UZDI Pichincha
+    - Centro Norte"</span> },
+  "alcance": <span class="s">"uzdi"</span> }</pre>
+        </div>
+        <div class="prueba">
+          <div class="prueba-ruta"><span class="metodo POST">POST</span><code>/auth/active-profile</code><small class="codigo-ok">200</small></div>
+          <div class="prueba-quien">Cuerpo: { "prfl_id": 4 }</div>
+<pre>{ "message": <span class="s">"Perfil activo
+    actualizado"</span>,
+  "data": {
+    "token": <span class="s">"eyJhbGci…"</span>,
+    "perfil": { "codigo": <span class="s">"TSOC"</span> } } }</pre>
+        </div>
+        <div class="prueba">
+          <div class="prueba-ruta"><span class="metodo">GET</span><code>/adolescente</code><small class="codigo-error">401</small></div>
+          <div class="prueba-quien">Con el token anterior al cambio</div>
+<pre>La sesión anterior se cierra,
+así que el token viejo
+deja de funcionar al instante.</pre>
+        </div>
+      </div>
+      <p class="nota">Respuestas reales capturadas en local con el código nuevo.</p>
+    </div>
+  </section>
+
+  <!-- 5 -->
+  <section class="cambio" id="bd">
+    <div class="contenedor">
+      <div class="cambio-cab">
+        <div>
+          <span class="numero">5</span>
+          <h2 class="titular">Cambios en la base de datos</h2>
+          <p>La migración nueva, <code>db/06_territorio_perfiles.sql</code>, se ejecuta sola cada vez que el servidor arranca en Render, mediante <code>init-db.js</code>.</p>
+        </div>
+      </div>
+      <div class="versus">
+        <div class="lado antes">
+          <h3>Antes</h3>
+          <p>La tabla <code>adolescente</code> no tenía sede. Solo se sabía la sede por el expediente.</p>
+        </div>
+        <div class="lado ahora">
+          <h3>Ahora</h3>
+          <ul>
+            <li>Columna nueva <code>adolescente.uzdi_id</code>, ligada a la tabla de sedes.</li>
+            <li>Se asigna sola solo si todos los expedientes del adolescente están en la misma sede.</li>
+            <li>Dos scripts de apoyo para los casos dudosos: <code>00</code> revisa excepciones y <code>07</code> exige la sede en todos, a mano y después de validarlo.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="tambien">
+    <div class="contenedor">
+      <h2 class="titular">También desde la última versión</h2>
+      <ul class="limpia">
+        <li><b>Datos de prueba</b><span>Scripts <code>04</code> y <code>05</code>: 5 adolescentes con expedientes y medidas, y al menos 3 registros en cada tabla.</span></li>
+        <li><b>Documentación</b><span>Se actualizaron el flujo de la petición, la especificación de la API para el frontend y el ciclo del JWT.</span></li>
+        <li><b>Un endpoint más</b><span><code>POST /adolescente-representante/por-cedula</code>, para vincular un representante por su cédula.</span></li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="contenedor">
+    <div class="pie">
+      <p>Cifras de permisos obtenidas cargando los scripts del repositorio en una base nueva. Endpoints contados en la documentación publicada (150). Pruebas: 65 aprobadas en 8 archivos.</p>
+      <a class="boton boton-claro" href="./">Volver a la presentación</a>
+    </div>
+    <div class="legal"><span>UZDI API · Proyecto académico PUCE</span><span>Actualización del 3 de diciembre de 2026</span></div>
+  </div>
+</footer>
+
+</body>
+</html>
